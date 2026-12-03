@@ -6,7 +6,24 @@
    Eingabe über eine eigene große Zahlen-Tastatur (keine iPad-Tastatur nötig).
    Die App rechnet jede Lösung selbst nach, damit keine falschen KI-Lösungen durchrutschen. */
 F.mtask = {};
-F.mtask.TYPES = ['rechnung', 'paeckchen', 'schriftlich', 'sachaufgabe'];
+F.mtask.TYPES = ['rechnung', 'paeckchen', 'schriftlich', 'sachaufgabe', 'vergleich'];
+F.mtask.VGL = ['<', '>', '='];
+/* Sind die Antwortmöglichkeiten nur <, > und = ? Dann ist es eine Vergleichs-Aufgabe. */
+F.mtask.isVglOptions = function (opts) {
+  var o = (opts || []).map(function (x) { return String(x).trim(); });
+  return o.length >= 2 && o.every(function (x) { return F.mtask.VGL.indexOf(x) >= 0; });
+};
+/* die beiden Seiten aus einem Text wie "432 ☐ 423", "300 + 45 ○ 350" oder "432 ? 423" holen */
+F.mtask.vglSides = function (text) {
+  var t = String(text || '').replace(/[○◯●]/g, '_');
+  t = F.mtask.normOps(t).replace(/\s*_\s*/g, ' _ ');
+  // Satzteile vor den Zahlen weglassen ("Setze ein: 432 _ 423")
+  var m = t.match(/([\d(][\d\s+−·:().,]*)\s_\s([\d(][\d\s+−·:().,]*)/);
+  if (!m) return null;
+  var l = m[1].trim().replace(/[.,]$/, ''), r = m[2].trim().replace(/[.,]$/, '');
+  if (isNaN(F.mtask.evalExpr(l)) || isNaN(F.mtask.evalExpr(r))) return null;
+  return [l, r];
+};
 F.mtask.isMath = function (a) { return a && F.mtask.TYPES.indexOf(a.typ) >= 0; };
 
 /* ---------------- Rechnen & Prüfen ---------------- */
@@ -139,6 +156,21 @@ F.mtask.normalize = function (a) {
     if (!base.loesungsweg.length && op === '+') base.loesungsweg = F.mtask.addSteps(zahlen);
     return base;
   }
+  if (a.typ === 'vergleich') {
+    var sides = null;
+    if (a.links != null && a.rechts != null) {
+      var l0 = F.mtask.normOps(a.links), r0 = F.mtask.normOps(a.rechts);
+      if (!isNaN(F.mtask.evalExpr(l0)) && !isNaN(F.mtask.evalExpr(r0))) sides = [l0, r0];
+    }
+    if (!sides) sides = F.mtask.vglSides(a.aufgabe) || F.mtask.vglSides(a.frage);
+    if (!sides) return null;                      // ohne beide Zahlen ergibt die Aufgabe keinen Sinn → weglassen
+    var lv = F.mtask.evalExpr(sides[0]), rv = F.mtask.evalExpr(sides[1]);
+    base.links = sides[0]; base.rechts = sides[1];
+    base.antwort = lv > rv ? '>' : lv < rv ? '<' : '=';
+    if (!base.frage || /\d/.test(base.frage) && F.mtask.vglSides(base.frage)) base.frage = 'Setze <, > oder = ein.';
+    if (!base.loesungsweg.length) base.loesungsweg = F.mtask.vglSteps(sides[0], sides[1], base.antwort);
+    return base;
+  }
   if (a.typ === 'sachaufgabe') {
     if (!base.frage) return null;
     var rech = F.mtask.normOps(a.rechnung || '');
@@ -154,6 +186,29 @@ F.mtask.normalize = function (a) {
     return base;
   }
   return null;
+};
+
+/* Lösungsweg fürs Vergleichen selbst erzeugen */
+F.mtask.vglSteps = function (l, r, ans) {
+  var lv = F.mtask.evalExpr(l), rv = F.mtask.evalExpr(r), st = [];
+  var isNum = function (s) { return /^\d+$/.test(String(s).trim()); };
+  if (!isNum(l)) st.push('Rechne links zuerst aus: ' + l + ' = ' + lv);
+  if (!isNum(r)) st.push('Rechne rechts zuerst aus: ' + r + ' = ' + rv);
+  if (lv === rv) st.push('Beide Seiten sind gleich groß: ' + lv + ' = ' + rv);
+  else {
+    var a = String(Math.round(lv)), b = String(Math.round(rv));
+    if (a.length !== b.length) st.push(a + ' hat ' + a.length + ' Stellen, ' + b + ' hat ' + b.length + ' Stellen – die Zahl mit mehr Stellen ist größer.');
+    else {
+      var names = a.length === 3 ? ['Hunderter', 'Zehner', 'Einer'] : a.length === 2 ? ['Zehner', 'Einer'] : a.length === 4 ? ['Tausender', 'Hunderter', 'Zehner', 'Einer'] : ['Stelle'];
+      for (var i = 0; i < a.length; i++) {
+        if (a[i] === b[i]) { st.push((names[i] || 'Stelle') + ' gleich: ' + a[i] + ' und ' + b[i]); continue; }
+        st.push((names[i] || 'Stelle') + ' vergleichen: ' + a[i] + (a[i] > b[i] ? ' ist mehr als ' : ' ist weniger als ') + b[i]);
+        break;
+      }
+    }
+  }
+  st.push('Also: ' + l + ' ' + ans + ' ' + r + '  (Das Krokodil 🐊 frisst immer die größere Zahl.)');
+  return st;
 };
 
 /* Lösungsweg fürs schriftliche Addieren selbst erzeugen */
@@ -236,6 +291,7 @@ F.mtask.firstField = function (a) {
   return null;
 };
 F.mtask.order = function (a) {
+  if (a.typ === 'vergleich') return [];
   if (a.typ === 'rechnung') return ['b'];
   if (a.typ === 'paeckchen') return a.zeilen.map(function (z, i) { return 'r' + i; });
   if (a.typ === 'sachaufgabe') return ['rech', 'erg'];
@@ -255,6 +311,13 @@ F.mtask.render = function (a, st) {
       '<p class="small muted">Rechne von rechts nach links: erst Einer, dann Zehner, dann Hunderter. Den Übertrag kannst du klein in die Ü-Zeile schreiben.</p>') +
       F.mtask.gridHtml(a, st, false);
   }
+  if (a.typ === 'vergleich') {
+    var pick = st.f.v || '';
+    return html + '<div class="mline vgl-line">' + F.esc(a.links) + ' <span class="vgl-box ' + (st.marks && st.marks.v ? st.marks.v : '') + '">' + (pick ? F.esc(pick) : '?') + '</span> ' + F.esc(a.rechts) + '</div>' +
+      '<div class="btn-row" style="justify-content:center">' + F.mtask.VGL.map(function (z) {
+        return '<button class="option vgl-btn" data-action="vglPick" data-v="' + F.esc(z) + '">' + F.esc(z) + '</button>';
+      }).join('') + '</div>';
+  }
   if (a.typ === 'sachaufgabe') {
     html += '<div class="sach"><div class="sach-row"><span class="sach-lbl">Rechnung:</span>' + F.mtask.field(st, 'rech', 'wide') +
       '<span class="sach-eq">=</span>' + F.mtask.field(st, 'erg', 'num') + (a.einheit ? '<span class="sach-eq">' + F.esc(a.einheit) + '</span>' : '') + '</div>' +
@@ -268,6 +331,7 @@ F.mtask.render = function (a, st) {
 F.mtask.solutionHtml = function (a) {
   var h = '';
   if (a.typ === 'rechnung') h = '<div class="mline sol">' + F.esc(a.aufgabe.replace('_', a.antwort)) + '</div>';
+  if (a.typ === 'vergleich') h = '<div class="mline sol">' + F.esc(a.links + ' ' + a.antwort + ' ' + a.rechts) + '</div>';
   if (a.typ === 'paeckchen') h = '<div class="paeckchen">' + a.zeilen.map(function (z) { return '<div class="mline sol">' + F.esc(z.aufgabe.replace('_', z.antwort)) + '</div>'; }).join('') + '</div>';
   if (a.typ === 'schriftlich') h = F.mtask.gridHtml(a, { f: {} }, true);
   if (a.typ === 'sachaufgabe') h = '<div class="card soft" style="text-align:left"><p><b>Rechnung:</b> ' + F.esc(a.rechnung || ('… = ' + a.antwort)) + (a.einheit ? ' ' + F.esc(a.einheit) : '') + '</p>' +
@@ -283,6 +347,13 @@ F.mtask.stepsHtml = function (a) {
 F.mtask.check = function (a, st) {
   var f = st.f;
   st.marks = {};
+  if (a.typ === 'vergleich') {
+    var okv = f.v === a.antwort;
+    st.marks.v = okv ? 'ok' : 'no';
+    return { ok: okv, empty: !f.v, given: a.links + ' ' + (f.v || '?') + ' ' + a.rechts,
+      msg: okv ? '' : (/^\d+$/.test(a.links) && /^\d+$/.test(a.rechts) ? 'Schau nochmal genau: Vergleiche zuerst die Hunderter, dann die Zehner, dann die Einer.' :
+        'Rechne zuerst beide Seiten aus – dann vergleiche die Ergebnisse.') };
+  }
   if (a.typ === 'rechnung') {
     var ok = F.mtask.fits(a.aufgabe, f.b || '');
     st.marks.b = ok ? 'ok' : 'no';
@@ -391,3 +462,28 @@ F.actions.mfKey = function (el) {
 document.addEventListener('input', function (ev) {
   if (ev.target && ev.target.id === 'mfSatz' && F.lp) F.lp.satz = ev.target.value;
 });
+
+F.actions.vglPick = function (el) {
+  var lp = F.lp;
+  if (!lp) return;
+  lp.f.v = el.getAttribute('data-v');
+  F.actions.mfDone();
+};
+
+/* Alte, schon gespeicherte Aufgaben reparieren: "<, > oder =" ohne Zahlen.
+   Lassen sich die Zahlen aus dem Text holen → richtige Vergleichs-Aufgabe; sonst entfernen. */
+F.mtask.repairPacks = function () {
+  var removed = 0, fixed = 0;
+  (F.state.packs || []).forEach(function (x) {
+    x.aufgaben = (x.aufgaben || []).map(function (a) {
+      if (a.typ !== 'auswahl' || !F.mtask.isVglOptions(a.optionen)) return a;
+      var neu = F.mtask.normalize({ typ: 'vergleich', frage: a.frage, aufgabe: a.frage, hilfe: a.hilfe, thema: a.thema, loesungsweg: a.loesungsweg });
+      if (!neu) { removed++; return null; }
+      neu.id = a.id || F.uid(); neu.stufe = a.stufe || 'mittel'; neu.st = a.st;
+      fixed++;
+      return neu;
+    }).filter(Boolean);
+  });
+  if (removed || fixed) F.save();
+  return { removed: removed, fixed: fixed };
+};

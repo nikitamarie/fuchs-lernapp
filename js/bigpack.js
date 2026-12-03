@@ -10,9 +10,19 @@ F.bp = {};
 F.normAufgabe = function (a) {
   if (!a) return null;
   var out;
+  // "<, > oder =" als Auswahl oder als Rechnung mit Zeichen als Antwort → eigener Vergleichs-Typ
+  if (a.typ !== 'vergleich' && (F.mtask.isVglOptions(a.optionen) || F.mtask.VGL.indexOf(String(a.antwort || '').trim()) >= 0)) {
+    a = { typ: 'vergleich', frage: a.frage, aufgabe: a.aufgabe || a.frage, links: a.links, rechts: a.rechts, hilfe: a.hilfe,
+      loesungsweg: a.loesungsweg, thema: a.thema, stufe: a.stufe };
+    if (a.links == null && a.aufgabe === a.frage && !F.mtask.vglSides(a.frage)) return null;   // keine Zahlen → weglassen
+  }
   if (F.mtask.isMath(a)) out = F.mtask.normalize(a);
   else {
     if (!a.frage || a.antwort == null || String(a.antwort).trim() === '') return null;
+    // Zahlen/Text, die die KI in ein Extra-Feld gepackt hat, gehören in die Aufgabe
+    var extra = [a.aufgabe, a.zahl, a.term, a.text, Array.isArray(a.zahlen) ? a.zahlen.join(', ') : a.zahlen]
+      .filter(function (x) { return x != null && String(x).trim() && String(a.frage).indexOf(String(x).trim()) < 0; });
+    if (extra.length) a = Object.assign({}, a, { frage: String(a.frage).replace(/\s*$/, '') + ' ' + extra.map(String).join(' ') });
     var typ = a.typ === 'auswahl' && a.optionen && a.optionen.length >= 2 ? 'auswahl' : 'eingabe';
     var opts = typ === 'auswahl' ? a.optionen.map(String) : [];
     if (typ === 'auswahl' && opts.indexOf(String(a.antwort)) < 0) opts.push(String(a.antwort));

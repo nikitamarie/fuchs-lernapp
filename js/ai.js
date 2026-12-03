@@ -359,7 +359,11 @@ F.prompts = {
       '4. "sachaufgabe": eine kurze Text-Aufgabe (max. 3 Sätze, Alltag eines Kindes, z. B. Handball, Kickboxen, Tiere, Einkaufen). ' +
       'Das Kind schreibt Rechnung, Ergebnis und Antwortsatz. Beispiel: {"typ":"sachaufgabe","frage":"Im Verein sind 124 Kinder. 38 spielen Handball. Wie viele machen etwas anderes?",' +
       '"rechnung":"124 − 38 = 86","antwort":"86","einheit":"Kinder","antwortsatz":"86 Kinder machen etwas anderes."}\n' +
-      '5. "auswahl": nur für Aufgaben, bei denen man wirklich auswählt (z. B. <, > oder =; welche Zahl ist größer). Genau 3 Optionen, "antwort" genau wie eine Option.\n\n' +
+      '5. "vergleich": Zahlen oder Rechnungen vergleichen (<, > oder =). Beide Seiten MÜSSEN als Zahl oder Rechnung in "links" und "rechts" stehen. ' +
+      'Beispiele: {"typ":"vergleich","frage":"Setze <, > oder = ein.","links":"432","rechts":"423"} oder {"typ":"vergleich","frage":"Setze <, > oder = ein.","links":"300 + 45","rechts":"350"}\n' +
+      '6. "auswahl": nur für echte Auswahl mit genau 3 Optionen (z. B. „Welche Zahl ist am größten: 432, 423 oder 342?“). "antwort" genau wie eine Option.\n' +
+      'GANZ WICHTIG: Jede Aufgabe muss ALLE Zahlen enthalten, die man zum Lösen braucht – niemals nur „Welches Zeichen passt?“ ohne Zahlen. ' +
+      'Keine Aufgaben, die ein Bild brauchen (Zahlenstrahl-Bild, Würfelbild, Geld-Bild) – beschreibe alles mit Zahlen und Worten.\n\n' +
       'Mische die Typen passend zu den Fotos (vor allem rechnung, paeckchen und – falls auf den Fotos bzw. in der Checkliste – schriftlich und sachaufgabe).\n' +
       'Zu JEDER Aufgabe:\n' +
       '- "hilfe": ein kleiner Tipp, ohne die Lösung zu verraten (z. B. „Rechne erst die Hunderter.“)\n' +

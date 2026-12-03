@@ -575,3 +575,9 @@ ul.big-list li { font-size: 1.15rem; margin-bottom: 6px; }
 .bp-step:last-child { border-bottom: none; }
 .bp-step.now { font-weight: 800; color: var(--lila-800); }
 .bp-step.todo { color: var(--muted); }
+
+.vgl-line { font-size: 2.6rem; margin: 10px 0 20px; }
+.vgl-box { display: inline-block; min-width: 72px; padding: 0 10px; border: 3px dashed var(--lila-300); border-radius: 14px; color: var(--fuchs); margin: 0 10px; }
+.vgl-box.ok { border-style: solid; border-color: var(--gut); color: var(--gut); background: var(--gut-hell); }
+.vgl-box.no { border-style: solid; border-color: #e2b45a; background: var(--hinweis-hell); }
+.option.vgl-btn { flex: 0 0 110px; margin: 0 8px 12px; font-size: 2.6rem; }

@@ -24,4 +24,12 @@
   }
 
   F.home();
+  if (F.mtask && F.mtask.repairPacks) {
+    var rep = F.mtask.repairPacks();
+    if (rep.removed || rep.fixed) {
+      setTimeout(function () {
+        F.toast('🔧 Vergleichs-Aufgaben repariert: ' + rep.fixed + ' korrigiert' + (rep.removed ? ', ' + rep.removed + ' ohne Zahlen entfernt – unter „Mehr Aufgaben erstellen“ kommen neue dazu.' : '.'), 7000);
+      }, 800);
+    }
+  }
 })();
