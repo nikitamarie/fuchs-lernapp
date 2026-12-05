@@ -6,7 +6,7 @@
    Eingabe über eine eigene große Zahlen-Tastatur (keine iPad-Tastatur nötig).
    Die App rechnet jede Lösung selbst nach, damit keine falschen KI-Lösungen durchrutschen. */
 F.mtask = {};
-F.mtask.TYPES = ['rechnung', 'paeckchen', 'schriftlich', 'sachaufgabe', 'vergleich'];
+F.mtask.TYPES = ['rechnung', 'paeckchen', 'schriftlich', 'sachaufgabe', 'vergleich', 'zahl'];
 F.mtask.VGL = ['<', '>', '='];
 /* Sind die Antwortmöglichkeiten nur <, > und = ? Dann ist es eine Vergleichs-Aufgabe. */
 F.mtask.isVglOptions = function (opts) {
@@ -171,6 +171,12 @@ F.mtask.normalize = function (a) {
     if (!base.loesungsweg.length) base.loesungsweg = F.mtask.vglSteps(sides[0], sides[1], base.antwort);
     return base;
   }
+  if (a.typ === 'zahl') {
+    var zn = F.mtask.num(a.antwort);
+    if (isNaN(zn) || !base.frage) return null;
+    base.antwort = String(zn); base.zeile = String(a.zeile || ''); base.dar = a.dar || null;
+    return base;
+  }
   if (a.typ === 'sachaufgabe') {
     if (!base.frage) return null;
     var rech = F.mtask.normOps(a.rechnung || '');
@@ -284,7 +290,7 @@ F.mtask.keypadHtml = function (withOps) {
 
 /* erstes aktives Feld */
 F.mtask.firstField = function (a) {
-  if (a.typ === 'rechnung') return 'b';
+  if (a.typ === 'rechnung' || a.typ === 'zahl') return 'b';
   if (a.typ === 'paeckchen') return 'r0';
   if (a.typ === 'sachaufgabe') return 'rech';
   if (a.typ === 'schriftlich') return a.aufschreiben ? 'n0_0' : 'e_' + (F.mtask.cols(a) - 1);
@@ -292,7 +298,7 @@ F.mtask.firstField = function (a) {
 };
 F.mtask.order = function (a) {
   if (a.typ === 'vergleich') return [];
-  if (a.typ === 'rechnung') return ['b'];
+  if (a.typ === 'rechnung' || a.typ === 'zahl') return ['b'];
   if (a.typ === 'paeckchen') return a.zeilen.map(function (z, i) { return 'r' + i; });
   if (a.typ === 'sachaufgabe') return ['rech', 'erg'];
   var cols = F.mtask.cols(a), out = [];
@@ -305,6 +311,10 @@ F.mtask.render = function (a, st) {
   if (st.af == null) st.af = F.mtask.firstField(a);
   var html = '<p class="prompt">' + F.esc(a.frage) + '</p>';
   if (a.typ === 'rechnung') html += F.mtask.lineHtml(st, a.aufgabe, 'b');
+  if (a.typ === 'zahl') {
+    html += F.zb.darHtml(a, st, false);
+    if (!a.dar || a.dar.art !== 'tafel') html += F.mtask.lineHtml(st, a.zeile && a.zeile.indexOf('_') >= 0 ? a.zeile : '_', 'b');
+  }
   if (a.typ === 'paeckchen') html += '<div class="paeckchen">' + a.zeilen.map(function (z, i) { return F.mtask.lineHtml(st, z.aufgabe, 'r' + i); }).join('') + '</div>';
   if (a.typ === 'schriftlich') {
     html += (a.aufschreiben ? '<p class="small"><b>Schreib die Zahlen ' + a.zahlen.join(' und ') + ' selbst untereinander</b> – Einer unter Einer! Dann rechne von rechts nach links.</p>' :
@@ -331,6 +341,8 @@ F.mtask.render = function (a, st) {
 F.mtask.solutionHtml = function (a) {
   var h = '';
   if (a.typ === 'rechnung') h = '<div class="mline sol">' + F.esc(a.aufgabe.replace('_', a.antwort)) + '</div>';
+  if (a.typ === 'zahl') h = a.dar && a.dar.art === 'tafel' ? F.zb.tafelHtml(a.dar, { f: {} }, true) :
+    '<div class="mline sol">' + F.esc(a.zeile && a.zeile.indexOf('_') >= 0 ? a.zeile.replace('_', a.antwort) : a.antwort) + '</div>';
   if (a.typ === 'vergleich') h = '<div class="mline sol">' + F.esc(a.links + ' ' + a.antwort + ' ' + a.rechts) + '</div>';
   if (a.typ === 'paeckchen') h = '<div class="paeckchen">' + a.zeilen.map(function (z) { return '<div class="mline sol">' + F.esc(z.aufgabe.replace('_', z.antwort)) + '</div>'; }).join('') + '</div>';
   if (a.typ === 'schriftlich') h = F.mtask.gridHtml(a, { f: {} }, true);
@@ -353,6 +365,12 @@ F.mtask.check = function (a, st) {
     return { ok: okv, empty: !f.v, given: a.links + ' ' + (f.v || '?') + ' ' + a.rechts,
       msg: okv ? '' : (/^\d+$/.test(a.links) && /^\d+$/.test(a.rechts) ? 'Schau nochmal genau: Vergleiche zuerst die Hunderter, dann die Zehner, dann die Einer.' :
         'Rechne zuerst beide Seiten aus – dann vergleiche die Ergebnisse.') };
+  }
+  if (a.typ === 'zahl') {
+    var okz = !!f.b && F.mtask.num(f.b) === +a.antwort;
+    st.marks.b = okz ? 'ok' : 'no';
+    return { ok: okz, empty: !f.b, given: a.zeile && a.zeile.indexOf('_') >= 0 ? a.zeile.replace('_', f.b || '?') : (f.b || '?'),
+      msg: okz ? '' : 'Noch nicht ganz. Schau dir den Tipp an und probier es nochmal 🦊' };
   }
   if (a.typ === 'rechnung') {
     var ok = F.mtask.fits(a.aufgabe, f.b || '');

@@ -184,7 +184,11 @@ F.views.matheHome = function () {
       '<span class="li-emoji">' + t.emoji + '</span><span class="li-main"><span class="li-title">' + t.name + '</span>' +
       '<span class="li-sub">' + t.sub + '</span></span><span class="li-arrow">›</span></button>';
   }).join('');
+  var zb = F.zb ? F.zb.find() : null;
   return F.topbar('Mathe: Zahlen bis 1000', { home: true }) +
+    '<button class="tile fuchs-tile wide mb" data-action="zbOpen">' +
+    '<span class="emoji">📋</span><span class="label">Mathearbeit üben: Zahlen bis 1000</span>' +
+    '<span class="sub">Alle Themen der Checkliste · Schwerpunkt + und − über den Zehner' + (zb ? ' · ' + zb.aufgaben.length + ' Aufgaben' : '') + '</span></button>' +
     '<button class="tile wichtig wide mb" data-action="startMathe" data-typ="mix">' +
     '<span class="emoji">🎯</span><span class="label">Trainingseinheit: gemischt</span><span class="sub">6 Aufgaben von allem etwas</span></button>' +
     items +

@@ -73,6 +73,7 @@ F.actions.saveExam = function () {
   var e = { id: F.uid(), fach: fach, art: art, titel: F.$('#exTitel').value.trim() || F.defaultTitel(fach, art), datum: datum,
     themen: F.splitThemen(F.$('#exThemen').value).slice(0, 20), created: Date.now() };
   F.state.exams.push(e);
+  if (F.zb && fach === 'mathe') F.zb.autoLink();
   F.save();
   F.toast('Eingetragen! Jetzt kannst du dafür üben 💪');
   F.go('examDetail', { id: e.id }, { replace: true });

@@ -581,3 +581,26 @@ ul.big-list li { font-size: 1.15rem; margin-bottom: 6px; }
 .vgl-box.ok { border-style: solid; border-color: var(--gut); color: var(--gut); background: var(--gut-hell); }
 .vgl-box.no { border-style: solid; border-color: #e2b45a; background: var(--hinweis-hell); }
 .option.vgl-btn { flex: 0 0 110px; margin: 0 8px 12px; font-size: 2.6rem; }
+
+/* ---------- Mathearbeit Zahlen bis 1000: Bilder ---------- */
+.tile.fuchs-tile { border-color: var(--lila-600); background: var(--lila-100); width: 100%; }
+.geheim { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; max-width: 100%; background: #fff; border-radius: 20px;
+  box-shadow: var(--shadow); padding: 16px 18px; margin: 4px 0 8px; }
+.g-grp { display: inline-flex; flex-wrap: wrap; align-items: flex-end; margin: 4px 12px; max-width: 100%; }
+.geheim i, .g-leg i { display: inline-block; margin: 3px; vertical-align: bottom; }
+.g-h { width: 34px; height: 34px; border: 4px solid var(--lila-800); border-radius: 3px; }
+.g-z { width: 6px; height: 40px; background: var(--fuchs); border-radius: 3px; }
+.g-e { width: 13px; height: 13px; background: var(--lila-600); border-radius: 50%; }
+.g-leg { font-size: 1rem; color: var(--muted); margin: 0 0 6px; }
+.g-leg span { display: inline-block; margin: 0 10px; font-weight: 700; }
+.g-leg i.g-h { width: 18px; height: 18px; border-width: 3px; }
+.g-leg i.g-z { height: 22px; width: 5px; }
+.g-leg i.g-e { width: 10px; height: 10px; }
+.tafel { border-collapse: collapse; margin: 6px auto 16px; background: #fff; box-shadow: var(--shadow); }
+.tafel td { width: 104px; height: 74px; border: 3px solid var(--lila-300); text-align: center; font-size: 1.9rem; font-weight: 800; color: var(--lila-900); padding: 0; }
+.tafel td.t-leer { background: var(--lila-100); }
+.tafel td.t-ziel { background: var(--fuchs-hell); }
+.tafel td .sol { color: var(--gut); }
+.tafel .mfield.t-field { min-width: 0; width: 92px; height: 58px; margin: 0; padding: 0; }
+.strahl { width: 100%; max-width: 640px; height: auto; display: block; margin: 4px auto 6px; background: #fff; border-radius: 18px; box-shadow: var(--shadow); }
+@media (max-width: 520px) { .tafel td { width: 84px; height: 62px; font-size: 1.5rem; } .tafel .mfield.t-field { width: 76px; } .g-h { width: 26px; height: 26px; } .g-z { height: 32px; } }

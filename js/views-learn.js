@@ -253,7 +253,7 @@ F.views.packDetail = function (p) {
       (c.fehler ? '<button class="btn big block light" data-action="startPack" data-id="' + x.id + '" data-mode="fehler">🔁 Meine Fehler nochmal üben (' + c.fehler + ')</button>' : '') +
       '<p class="muted small center">Es kommen zuerst Aufgaben, die du noch nie hattest oder die noch nicht geklappt haben – so wiederholt sich nichts ständig. ' +
       'Die Probearbeit mischt alle Themen von leicht bis schwer, wie in echt – aber ohne Zeitdruck.</p>' : '') +
-    (!b ? '<div class="card"><h3>➕ Mehr Aufgaben erstellen</h3><p class="small muted">Neue Aufgaben zu denselben Themen – ohne Wiederholungen.</p><div class="btn-row">' +
+    (!b ? '<div class="card"><h3>➕ Mehr Aufgaben erstellen</h3><p class="small muted">' + (x.gen ? 'Neue Aufgaben zu denselben Themen – sofort, ohne Internet, so viele du willst.' : 'Neue Aufgaben zu denselben Themen – ohne Wiederholungen.') + '</p><div class="btn-row">' +
       [20, 40].map(function (n) { return '<button class="btn light" data-action="morePack" data-id="' + x.id + '" data-n="' + n + '">+ ' + n + ' Aufgaben</button>'; }).join('') + '</div></div>' : '') +
     '<div class="card mt"><label class="field" style="margin:0"><span>Gehört zur Klassenarbeit</span><select id="pkLink" data-pack="' + x.id + '">' +
     '<option value="">– keine –</option>' + F.state.exams.slice().sort(function (a, b) { return a.datum < b.datum ? 1 : -1; }).map(function (e) {
@@ -512,6 +512,7 @@ document.addEventListener('change', function (ev) {
   var x = F.getPack(ev.target.getAttribute('data-pack'));
   if (!x) return;
   x.examId = ev.target.value;
+  x.linkManual = true;
   F.save();
   F.toast(x.examId ? 'Zur Klassenarbeit hinzugefügt ✓' : 'Zuordnung entfernt');
 });

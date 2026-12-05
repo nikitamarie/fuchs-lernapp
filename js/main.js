@@ -23,13 +23,20 @@
     });
   }
 
+  // eingebautes Mathe-Paket zur Checkliste (einmalig anlegen)
+  var zb = F.zb ? F.zb.ensurePack() : null;
   F.home();
+  if (zb && zb.neu) {
+    setTimeout(function () {
+      F.toast('📋 Neu: „' + zb.pack.titel + '“ mit ' + zb.pack.aufgaben.length + ' Aufgaben – unter „Deine Themen“ und im Mathe-Trainer.', 7000);
+    }, 900);
+  }
   if (F.mtask && F.mtask.repairPacks) {
     var rep = F.mtask.repairPacks();
     if (rep.removed || rep.fixed) {
       setTimeout(function () {
         F.toast('🔧 Vergleichs-Aufgaben repariert: ' + rep.fixed + ' korrigiert' + (rep.removed ? ', ' + rep.removed + ' ohne Zahlen entfernt – unter „Mehr Aufgaben erstellen“ kommen neue dazu.' : '.'), 7000);
-      }, 800);
+      }, zb && zb.neu ? 8200 : 800);
     }
   }
 })();
