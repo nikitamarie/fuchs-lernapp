@@ -25,6 +25,19 @@
 
   // eingebautes Mathe-Paket zur Checkliste (einmalig anlegen)
   var zb = F.zb ? F.zb.ensurePack() : null;
+  // Mathearbeit am 9.12. einmalig eintragen (falls noch nicht da) und das Paket damit verbinden
+  if (!F.state.seededMathe1209 && F.daysUntil('2026-12-09') >= 0) {
+    F.state.seededMathe1209 = true;
+    var ma = F.state.exams.filter(function (e) { return e.fach === 'mathe' && e.datum === '2026-12-09'; })[0];
+    if (!ma) {
+      ma = { id: F.uid(), fach: 'mathe', art: 'arbeit', titel: 'Mathearbeit', datum: '2026-12-09', created: Date.now(),
+        themen: F.zb ? F.zb.TOPICS.map(function (t) { return t.name; }) : [] };
+      F.state.exams.push(ma);
+    }
+    var zp = F.zb ? F.zb.find() : null;
+    if (zp && !zp.linkManual) zp.examId = ma.id;
+    F.save();
+  }
   F.home();
   if (zb && zb.neu) {
     setTimeout(function () {
