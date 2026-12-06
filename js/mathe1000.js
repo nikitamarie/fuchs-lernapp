@@ -478,6 +478,7 @@ F.zb.create = function () {
   F.zb.TOPICS.forEach(function (t) { F.zb.fill(pack, t, t.n); });
   F.state.packs.push(pack);
   pack.themen.forEach(function (t) {
+    if (F.state.notes.some(function (n) { return n.titel === t.titel && n.quelle === F.zb.TITEL; })) return;
     F.state.notes.push({ id: F.uid(), fach: 'mathe', titel: t.titel, text: t.text, schritte: t.schritte, beispiel: t.beispiel, beispielSchritte: t.beispielSchritte, created: Date.now(), quelle: pack.titel });
   });
   F.state.zbAngelegt = true;
@@ -492,12 +493,50 @@ F.zb.autoLink = function (pack) {
   var e = F.zb.nextMatheExam();
   if (e) { pack.examId = e.id; F.save(); }
 };
-/* beim Start: einmalig anlegen; wurde es gelöscht, nicht ungefragt wieder anlegen */
+/* Gehört ein Thema fest zum eingebauten Paket? (kann nicht gelöscht werden) */
+F.zb.isFest = function (name) {
+  return F.zb.TOPICS.some(function (t) { return F.sameThema ? F.sameThema(t.name, name) : t.name === name; });
+};
+/* beim Start: anlegen bzw. alles wiederherstellen, was versehentlich gelöscht wurde */
 F.zb.ensurePack = function () {
   var pack = F.zb.find();
-  if (pack) { F.zb.autoLink(pack); return { pack: pack, neu: false }; }
-  if (F.state.zbAngelegt) return { pack: null, neu: false };
-  return { pack: F.zb.create(), neu: true };
+  if (!pack) { pack = F.zb.create(); F.zb.repair(pack); return { pack: pack, neu: true, repariert: [] }; }
+  var rep = F.zb.repair(pack);
+  F.zb.autoLink(pack);
+  return { pack: pack, neu: false, repariert: rep };
+};
+F.zb.repair = function (pack) {
+  var fehlte = [];
+  var merk = function (n) { if (fehlte.indexOf(n) < 0) fehlte.push(n); };
+  pack.checkliste = pack.checkliste || [];
+  pack.plan = pack.plan || [];
+  pack.themen = pack.themen || [];
+  F.zb.TOPICS.forEach(function (t, i) {
+    if (pack.checkliste.indexOf(t.name) < 0) { pack.checkliste.splice(Math.min(i, pack.checkliste.length), 0, t.name); merk(t.name); }
+    if (!pack.plan.some(function (p) { return p.name === t.name; })) pack.plan.splice(Math.min(i, pack.plan.length), 0, { name: t.name, fotos: [], formate: [], anzahl: t.n });
+    var have = pack.aufgaben.filter(function (a) { return a.thema === t.name; }).length;
+    if (have < t.n) { F.zb.fill(pack, t, t.n - have); merk(t.name); }
+  });
+  F.zb.THEMEN.forEach(function (t) {
+    if (!pack.themen.some(function (x) { return x.titel === t.titel; })) {
+      pack.themen.push({ titel: t.titel, text: t.text, schritte: t.schritte, beispiel: t.beispiel, beispielSchritte: t.beispielSchritte });
+      merk(t.titel);
+    }
+    if (!F.state.notes.some(function (n) { return n.titel === t.titel && n.quelle === F.zb.TITEL; })) {
+      F.state.notes.push({ id: F.uid(), fach: 'mathe', titel: t.titel, text: t.text, schritte: t.schritte, beispiel: t.beispiel, beispielSchritte: t.beispielSchritte, created: Date.now(), quelle: F.zb.TITEL });
+      merk(t.titel);
+    }
+  });
+  // Themen der verbundenen Mathearbeit
+  var e = pack.examId && F.getExam ? F.getExam(pack.examId) : null;
+  if (e) {
+    e.themen = e.themen || [];
+    F.zb.TOPICS.forEach(function (t, i) {
+      if (!e.themen.some(function (x) { return F.sameThema(x, t.name); })) { e.themen.splice(Math.min(i, e.themen.length), 0, t.name); merk(t.name); }
+    });
+  }
+  if (fehlte.length) F.save();
+  return fehlte;
 };
 /* "Mehr Aufgaben": sofort, ohne KI – Schwerpunkt Plus und Minus */
 F.zb.more = function (pack, n) {

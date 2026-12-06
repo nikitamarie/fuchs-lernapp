@@ -39,6 +39,11 @@
     F.save();
   }
   F.home();
+  if (zb && zb.repariert && zb.repariert.length) {
+    setTimeout(function () {
+      F.toast('🔧 Wieder da: ' + zb.repariert.slice(0, 3).join(', ') + (zb.repariert.length > 3 ? ' …' : '') + ' 🔒 Jetzt fest eingebaut.', 7000);
+    }, 900);
+  }
   if (zb && zb.neu) {
     setTimeout(function () {
       F.toast('📋 Neu: „' + zb.pack.titel + '“ mit ' + zb.pack.aufgaben.length + ' Aufgaben – unter „Deine Themen“ und im Mathe-Trainer.', 7000);

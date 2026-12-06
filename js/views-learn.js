@@ -24,7 +24,7 @@ F.actions.filterSubject = function (el) {
 
 /* ---------------- Nachlesen ---------------- */
 F.allNotes = function () {
-  var own = F.state.notes.map(function (n) { return { id: n.id, fach: n.fach, titel: n.titel, text: n.text, beispiel: n.beispiel, schritte: n.schritte, beispielSchritte: n.beispielSchritte, emoji: n.schritte ? '📘' : '⭐', own: true, quelle: n.quelle }; });
+  var own = F.state.notes.map(function (n) { return { id: n.id, fach: n.fach, titel: n.titel, text: n.text, beispiel: n.beispiel, schritte: n.schritte, beispielSchritte: n.beispielSchritte, emoji: n.schritte ? '📘' : '⭐', own: true, quelle: n.quelle, fest: !!F.zb && n.quelle === F.zb.TITEL }; });
   return own.reverse().concat(F.BUILTIN_NOTES);
 };
 F.getNote = function (id) {
@@ -60,7 +60,7 @@ F.views.noteDetail = function (p) {
     (n.beispiel && !(n.beispielSchritte && n.beispielSchritte.length) ? '<div class="card soft" style="margin-bottom:0"><b>Beispiel:</b><p style="font-size:1.3rem;margin:6px 0 0">' + F.esc(n.beispiel) + '</p></div>' : '') +
     '</div>' +
     '<div class="btn-row"><button class="btn light" data-action="readNote" data-id="' + F.esc(n.id) + '">🔊 Vorlesen</button>' +
-    (n.own ? '<button class="btn danger" data-action="deleteNote" data-id="' + F.esc(n.id) + '">🗑️ Löschen</button>' : '') + '</div>' +
+    (n.own && !n.fest ? '<button class="btn danger" data-action="deleteNote" data-id="' + F.esc(n.id) + '">🗑️ Löschen</button>' : '') + '</div>' +
     (n.quelle ? '<p class="muted small">Aus: ' + F.esc(n.quelle) + '</p>' : '');
 };
 /* Erklärung "So rechnest du" mit Schritten und durchgerechnetem Beispiel */
@@ -76,8 +76,10 @@ F.actions.readNote = function (el) {
   F.speech.speak(n.titel + '. ' + n.text + (n.beispiel ? ' Beispiel: ' + n.beispiel : ''));
 };
 F.actions.deleteNote = function (el) {
-  if (!confirm('Diese Merkkarte löschen?')) return;
   var id = el.getAttribute('data-id');
+  var nn = F.getNote(id);
+  if (nn && nn.fest) { F.toast('Diese Karte gehört zur Mathearbeit und bleibt immer da 🔒'); return; }
+  if (!confirm('Diese Merkkarte löschen?')) return;
   F.state.notes = F.state.notes.filter(function (n) { return n.id !== id; });
   F.save();
   F.back();
@@ -259,7 +261,8 @@ F.views.packDetail = function (p) {
     '<option value="">– keine –</option>' + F.state.exams.slice().sort(function (a, b) { return a.datum < b.datum ? 1 : -1; }).map(function (e) {
       return '<option value="' + e.id + '" ' + (x.examId === e.id ? 'selected' : '') + '>' + F.subject(e.fach).emoji + ' ' + F.esc(e.titel) + ' (' + F.formatDate(e.datum) + ')</option>';
     }).join('') + '</select></label></div>' +
-    '<div class="btn-row mt"><button class="btn danger small" data-action="deletePack" data-id="' + x.id + '">🗑️ Thema löschen</button></div>';
+    (x.gen ? '<p class="small muted center mt">🔒 Dieses Übungspaket ist fest eingebaut und kann nicht gelöscht werden.</p>' :
+      '<details class="mt"><summary class="small muted">Übung löschen …</summary><button class="btn danger small mt" data-action="deletePack" data-id="' + x.id + '">🗑️ Diese Übung löschen</button></details>');
 };
 F.sameThema = function (a, b) {
   var n = function (t) { return String(t || '').toLowerCase().replace(/^ich kann\s+/, '').replace(/[^a-zäöüß0-9]+/g, ' ').trim(); };
@@ -294,8 +297,12 @@ F.views.packThemes = function (p) {
     '<button class="btn big block light" data-action="back">Verstanden – zurück</button>';
 };
 F.actions.deletePack = function (el) {
-  if (!confirm('Diese Übung löschen?')) return;
   var id = el.getAttribute('data-id');
+  var px = F.getPack(id);
+  if (px && px.gen) { F.toast('Dieses Übungspaket ist fest eingebaut 🔒'); return; }
+  // Schutz vor versehentlichem Löschen: Wort eintippen
+  var w = prompt('Die Übung und alle Aufgaben darin werden gelöscht. Wirklich? Dann LÖSCHEN eintippen.');
+  if (!w || w.trim().toUpperCase() !== 'LÖSCHEN') { F.toast('Nichts gelöscht 🙂'); return; }
   F.state.packs = F.state.packs.filter(function (x) { return x.id !== id; });
   F.save();
   F.back();

@@ -118,7 +118,8 @@ F.views.examDetail = function (p) {
       return '<div class="list-item" style="cursor:default"><span class="li-emoji">' + st.icon + '</span>' +
         '<span class="li-main"><span class="li-title" style="font-weight:600">' + F.esc(t) + '</span><span class="li-sub">' + st.label + '</span></span>' +
         (st.packId ? '<button class="btn small light" style="margin:0 8px 0 0" data-action="startPack" data-id="' + st.packId + '" data-mode="runde" data-thema="' + F.esc(t) + '">Üben</button>' : '') +
-        '<button class="btn small ghost" style="margin:0;min-width:48px" data-action="delThema" data-i="' + i + '" aria-label="Thema löschen">✕</button></div>';
+        (F.themaFest(e, t) ? '<span class="li-emoji" title="fest eingebaut" style="margin:0;font-size:1.2rem">🔒</span>' :
+          '<button class="btn small ghost" style="margin:0;min-width:48px" data-action="delThema" data-i="' + i + '" aria-label="Thema löschen">✕</button>') + '</div>';
     }).join('') : '<div class="card soft"><p>Noch keine Themen. Schreib auf, was in der Arbeit drankommt – oder fotografiere die Checkliste von deiner Lehrerin!</p></div>') +
     '<div class="card"><div class="btn-row" style="align-items:center"><input type="text" id="newThema" maxlength="80" placeholder="Neues Thema, z. B. Zahlen am Zahlenstrahl" style="flex:1 1 240px;margin:0 8px 10px 0">' +
     '<button class="btn gut" style="flex:0 0 auto" data-action="addThema">+ Hinzufügen</button></div>' +
@@ -167,9 +168,16 @@ F.actions.addThema = function () {
 document.addEventListener('keydown', function (ev) {
   if (ev.key === 'Enter' && ev.target && ev.target.id === 'newThema') { ev.preventDefault(); F.actions.addThema(); }
 });
+/* Themen des eingebauten Mathe-Pakets bleiben fest in der Arbeit */
+F.themaFest = function (e, t) {
+  return !!F.zb && F.examPacks(e).some(function (x) { return x.gen; }) && F.zb.isFest(t);
+};
 F.actions.delThema = function (el) {
   var e = F.getExam(F.current.params.id);
-  e.themen.splice(+el.getAttribute('data-i'), 1);
+  var i = +el.getAttribute('data-i');
+  if (F.themaFest(e, e.themen[i])) { F.toast('Dieses Thema gehört fest zur Mathearbeit 🔒'); return; }
+  if (!confirm('Das Thema „' + e.themen[i] + '“ aus der Liste nehmen?')) return;
+  e.themen.splice(i, 1);
   F.save();
   F.render();
 };
