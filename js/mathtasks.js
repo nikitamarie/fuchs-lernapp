@@ -189,6 +189,8 @@ F.mtask.normalize = function (a) {
     base.antwort = String(ans2);
     base.einheit = String(a.einheit || '').slice(0, 12);
     base.antwortsatz = String(a.antwortsatz || '');
+    base.ohneSatz = !!a.ohneSatz;
+    if (a.op) base.op = F.mtask.normOps(a.op);
     return base;
   }
   return null;
@@ -331,8 +333,8 @@ F.mtask.render = function (a, st) {
   if (a.typ === 'sachaufgabe') {
     html += '<div class="sach"><div class="sach-row"><span class="sach-lbl">Rechnung:</span>' + F.mtask.field(st, 'rech', 'wide') +
       '<span class="sach-eq">=</span>' + F.mtask.field(st, 'erg', 'num') + (a.einheit ? '<span class="sach-eq">' + F.esc(a.einheit) + '</span>' : '') + '</div>' +
-      '<label class="field" style="text-align:left;margin-top:10px"><span>Antwort: <span class="muted small">(ganzer Satz)</span></span>' +
-      '<input type="text" id="mfSatz" value="' + F.esc(st.satz || '') + '" autocomplete="off" placeholder="z. B. Sie hat … "></label></div>';
+      (a.ohneSatz ? '' : '<label class="field" style="text-align:left;margin-top:10px"><span>Antwort: <span class="muted small">(ganzer Satz)</span></span>' +
+      '<input type="text" id="mfSatz" value="' + F.esc(st.satz || '') + '" autocomplete="off" placeholder="z. B. Sie hat … "></label>') + '</div>';
   }
   return html + F.mtask.keypadHtml(a.typ === 'sachaufgabe');
 };
@@ -421,16 +423,19 @@ F.mtask.check = function (a, st) {
     var ergOk = !isNaN(erg) && Math.abs(erg - (+a.antwort)) < 1e-9;
     var rv = F.mtask.evalExpr(rech.split('=')[0]);
     var rechOk = !isNaN(rv) && Math.abs(rv - (+a.antwort)) < 1e-9 && /[+−·:]/.test(F.mtask.normOps(rech));
+    // richtiges Rechenzeichen? (bei Aufgaben zu den Rechenbegriffen)
+    var opOk = !a.op || F.mtask.normOps(rech).indexOf(a.op) >= 0;
     st.marks.erg = ergOk ? 'ok' : 'no';
-    st.marks.rech = rechOk ? 'ok' : 'no';
+    st.marks.rech = rechOk && opOk ? 'ok' : 'no';
     var m2 = '';
     if (!rech) m2 = 'Schreib auch die Rechnung auf – so wie in der Mathearbeit!';
     else if (isNaN(rv)) m2 = 'Deine Rechnung kann ich nicht lesen. Benutze die Zeichen + − · : auf der Tastatur.';
-    else if (!rechOk) m2 = 'Deine Rechnung ergibt ' + rv + '. Lies die Aufgabe nochmal: Welche Zahlen brauchst du?';
+    else if (!rechOk) m2 = 'Deine Rechnung ergibt ' + rv + '. ' + (a.op ? a.hilfe : 'Lies die Aufgabe nochmal: Welche Zahlen brauchst du?');
+    else if (!opOk) m2 = 'Das Ergebnis stimmt – aber nimm das passende Rechenzeichen. ' + a.hilfe;
     else if (!ergOk) m2 = 'Die Rechnung stimmt! Rechne sie nochmal genau aus.';
     var satz = st.satz || '';
     var satzHint = rechOk && ergOk && satz && isNaN(F.mtask.num(satz)) ? ' Tipp: In den Antwortsatz gehört auch das Ergebnis.' : '';
-    return { ok: ergOk && rechOk, empty: !rech && !f.erg, given: (rech || '?') + ' = ' + (f.erg || '?'), msg: m2, extra: satzHint, noSatz: !satz };
+    return { ok: ergOk && rechOk && opOk, empty: !rech && !f.erg, given: (rech || '?') + ' = ' + (f.erg || '?'), msg: m2, extra: satzHint, noSatz: !satz };
   }
   return { ok: false };
 };

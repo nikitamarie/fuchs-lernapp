@@ -44,6 +44,11 @@
       F.toast('🔧 Wieder da: ' + zb.repariert.slice(0, 3).join(', ') + (zb.repariert.length > 3 ? ' …' : '') + ' 🔒 Jetzt fest eingebaut.', 7000);
     }, 900);
   }
+  if (zb && !zb.neu && zb.pack && zb.pack.neuDazu && zb.pack.neuDazu.length) {
+    setTimeout(function () {
+      F.toast('📋 Neu im Mathe-Paket: ' + zb.pack.neuDazu.join(', ') + ' – mit Erklärung unter Nachlesen.', 7000);
+    }, zb.repariert && zb.repariert.length ? 8200 : 900);
+  }
   if (zb && zb.neu) {
     setTimeout(function () {
       F.toast('📋 Neu: „' + zb.pack.titel + '“ mit ' + zb.pack.aufgaben.length + ' Aufgaben – unter „Deine Themen“ und im Mathe-Trainer.', 7000);

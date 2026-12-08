@@ -14,6 +14,7 @@ F.zb.TOPICS = [
   { id: 'vgl', name: 'Größer, kleiner, gleich', n: 15 },
   { id: 'plus', name: 'Plus über den Zehner', n: 30 },
   { id: 'minus', name: 'Minus über den Zehner', n: 30 },
+  { id: 'begriffe', name: 'Rechenbegriffe: plus, minus, mal, geteilt', n: 24 },
   { id: 'raetsel', name: 'Zahlenrätsel', n: 15 }
 ];
 
@@ -407,10 +408,120 @@ F.zb.GEN_FN.raetsel = function (s) {
     'Zehnerziffer: ' + hh + ' + ' + d + '.', ['Hunderterziffer: ' + hh, 'Zehnerziffer: ' + hh + ' + ' + d + ' = ' + (hh + d), 'Einerziffer: 0', 'Die Zahl heißt ' + n + '.']);
 };
 
+/* Rechenbegriffe: addieren, subtrahieren, multiplizieren, dividieren (+ Summe, Differenz, Produkt, Quotient) */
+F.zb.OPS = [
+  { op: '+', verb: 'addieren', name: 'plus', erg: 'Summe', art: 'die', wie: 'plus rechnen (+)', heisst: 'zusammenzählen' },
+  { op: '−', verb: 'subtrahieren', name: 'minus', erg: 'Differenz', art: 'die', wie: 'minus rechnen (−)', heisst: 'abziehen, wegnehmen' },
+  { op: '·', verb: 'multiplizieren', name: 'mal', erg: 'Produkt', art: 'das', wie: 'mal rechnen (·)', heisst: 'malnehmen' },
+  { op: ':', verb: 'dividieren', name: 'geteilt', erg: 'Quotient', art: 'der', wie: 'geteilt rechnen (:)', heisst: 'teilen' }
+];
+/* passende Zahlen: a op b, Ergebnis ganz und höchstens 1000 */
+F.zb.opZahlen = function (op, s) {
+  var a, b;
+  if (op === '+') {
+    if (s === 'leicht') { a = R(11, 59); b = R(11, 39); }
+    else if (s === 'mittel') { a = R(1, 8) * 100 + R(0, 8) * 10 + R(2, 9); b = R(11 - a % 10, 9); }
+    else { a = R(101, 899); b = R(11, 89); }
+    return [a, b, a + b];
+  }
+  if (op === '−') {
+    if (s === 'leicht') { a = R(21, 99); b = R(2, 9); }
+    else if (s === 'mittel') { a = R(101, 999); b = R(2, 9); }
+    else { a = R(201, 999); b = R(11, 89); }
+    return [a, b, a - b];
+  }
+  if (op === '·') {
+    a = R(2, 10); b = R(2, 10);
+    if (s === 'schwer' && R(0, 1)) b = R(2, 9) * 10;
+    return [a, b, a * b];
+  }
+  b = R(2, 10); var q = R(2, 10);
+  if (s === 'schwer' && R(0, 1)) q = R(2, 9) * 10;
+  return [b * q, b, q];
+};
+F.zb.opRechne = function (o, a, b) { return o.op === '+' ? a + b : o.op === '−' ? a - b : o.op === '·' ? a * b : a / b; };
+
+/* Aufgabe "in Worten": Rechnung selbst aufschreiben und ausrechnen */
+F.zb.wortAufgabe = function (o, s) {
+  var z = F.zb.opZahlen(o.op, s), a = z[0], b = z[1], c = z[2];
+  var formen = {
+    '+': [['Addiere ' + b + ' zu ' + a + '.', 'leicht'], ['Addiere ' + a + ' und ' + b + '.', 'leicht'], ['Berechne die Summe von ' + a + ' und ' + b + '.', 'mittel'],
+      ['Zähle ' + b + ' zu ' + a + ' dazu.', 'mittel'], ['Vermehre ' + a + ' um ' + b + '.', 'schwer'], ['Wie groß ist die Summe aus ' + a + ' und ' + b + '?', 'schwer']],
+    '−': [['Subtrahiere ' + b + ' von ' + a + '.', 'leicht'], ['Ziehe ' + b + ' von ' + a + ' ab.', 'leicht'], ['Berechne die Differenz von ' + a + ' und ' + b + '.', 'mittel'],
+      ['Nimm ' + b + ' von ' + a + ' weg.', 'mittel'], ['Vermindere ' + a + ' um ' + b + '.', 'schwer'], ['Subtrahiere ' + b + ' von ' + a + '. Vorsicht, welche Zahl steht vorne?', 'schwer']],
+    '·': [['Multipliziere ' + a + ' mit ' + b + '.', 'leicht'], ['Rechne ' + a + ' mal ' + b + '.', 'leicht'], ['Berechne das Produkt von ' + a + ' und ' + b + '.', 'mittel'],
+      ['Nimm ' + a + ' mal ' + b + '.', 'mittel'], ['Wie groß ist das Produkt aus ' + a + ' und ' + b + '?', 'schwer'], ['Verdopple ' + (a * 10 + b) + '.', 'schwer']],
+    ':': [['Dividiere ' + a + ' durch ' + b + '.', 'leicht'], ['Teile ' + a + ' durch ' + b + '.', 'leicht'], ['Berechne den Quotienten von ' + a + ' und ' + b + '.', 'mittel'],
+      ['Verteile ' + a + ' gerecht auf ' + b + '. Wie viel bekommt jeder?', 'mittel'], ['Wie groß ist der Quotient aus ' + a + ' und ' + b + '?', 'schwer'], ['Halbiere ' + (R(11, 49) * 2) + '.', 'schwer']]
+  }[o.op];
+  var rang = { leicht: 0, mittel: 1, schwer: 2 };
+  var passend = formen.filter(function (f) { return rang[f[1]] <= rang[s]; });
+  var f = F.rand(passend.slice(-3));
+  var text = f[0];
+  // Sonderfälle "verdopple" und "halbiere"
+  var m;
+  if ((m = text.match(/^Verdopple (\d+)/))) { a = +m[1]; b = 2; c = a * 2; }
+  if ((m = text.match(/^Halbiere (\d+)/))) { a = +m[1]; b = 2; c = a / 2; }
+  var rech = a + ' ' + o.op + ' ' + b;
+  var wort = text.split(' ')[0].toLowerCase();
+  var bedeutung = /^verdopple/.test(wort) ? '„verdoppeln“ heißt mal 2 rechnen' : /^halbiere/.test(wort) ? '„halbieren“ heißt geteilt durch 2 rechnen' :
+    /summe|differenz|produkt|quotient/i.test(text) ? (o.art === 'der' ? 'Der' : o.art === 'das' ? 'Das' : 'Die') + ' ' + o.erg + ' ist das Ergebnis beim ' + o.verb.charAt(0).toUpperCase() + o.verb.slice(1) + ' – also ' + o.name + ' (' + o.op + ')' :
+    o.verb + ' heißt ' + o.wie;
+  var hilfe = bedeutung.charAt(0).toUpperCase() + bedeutung.slice(1) + '.' + (o.op === '−' && /^(Subtrahiere|Ziehe|Nimm) /.test(text) ? ' Bei „' + b + ' von ' + a + '“ steht die ' + a + ' vorne: ' + a + ' − ' + b + '.' : '');
+  var weg = [bedeutung.charAt(0).toUpperCase() + bedeutung.slice(1) + '.', 'Rechnung: ' + rech, 'Ergebnis: ' + rech + ' = ' + c];
+  if (o.op === '+' || o.op === '−') {
+    var w2 = o.op === '+' ? F.zb.plusWeg(a, b) : F.zb.minusWeg(a, b);
+    if (w2.length > 2) weg = weg.slice(0, 2).concat(w2);
+  }
+  if (/summe|differenz|produkt|quotient/i.test(text)) weg.push((o.art === 'der' ? 'Der' : o.art === 'das' ? 'Das' : 'Die') + ' ' + o.erg + ' ist ' + c + '.');
+  return { typ: 'sachaufgabe', frage: text + ' Schreib die Rechnung auf.', rechnung: rech + ' = ' + c, antwort: String(c), einheit: '', antwortsatz: '',
+    ohneSatz: true, op: o.op, hilfe: hilfe, loesungsweg: weg };
+};
+
+/* Begriffe abfragen: Was bedeutet …? Welches Zeichen? Wie heißt das Ergebnis? */
+F.zb.begriffFrage = function (o, s) {
+  var formen = s === 'leicht' ? [0, 1, 5] : s === 'mittel' ? [0, 1, 2, 5] : [2, 3, 4, 5];
+  var f = F.rand(formen), z, a, b, c;
+  var base = function (frage, optionen, antwort, hilfe, erkl) {
+    return { typ: 'auswahl', frage: frage, optionen: optionen, antwort: antwort, hilfe: hilfe, erklaerung: erkl, loesungsweg: [] };
+  };
+  var merk = o.verb.charAt(0).toUpperCase() + o.verb.slice(1) + ' heißt ' + o.wie + ' – ' + o.heisst + '. Das Ergebnis heißt ' + o.erg + '.';
+  if (f === 0) return base('Was bedeutet „' + o.verb + '“?', F.zb.OPS.map(function (x) { return x.wie; }), o.wie,
+    'Denk an die Rechenzeichen: + − · :', merk);
+  if (f === 1) return base('Welches Rechenzeichen gehört zu „' + o.verb + '“?', F.zb.OPS.map(function (x) { return x.op; }), o.op,
+    'Plus, minus, mal oder geteilt?', merk);
+  if (f === 2) return base('Wie heißt das Ergebnis beim ' + o.verb.charAt(0).toUpperCase() + o.verb.slice(1) + '?', F.zb.OPS.map(function (x) { return x.erg; }), o.erg,
+    'Summe, Differenz, Produkt, Quotient – welches gehört zu ' + o.name + '?', merk);
+  if (f === 3) {
+    z = F.zb.opZahlen(o.op, 'leicht'); a = z[0]; b = z[1]; c = z[2];
+    return base('Bei ' + a + ' ' + o.op + ' ' + b + ' = ' + c + ' heißt die ' + c + ' …', F.zb.OPS.map(function (x) { return x.art + ' ' + x.erg; }), o.art + ' ' + o.erg,
+      'Welches Rechenzeichen steht da? Wie heißt das Ergebnis dazu?', 'Bei ' + o.name + ' (' + o.op + ') heißt das Ergebnis ' + o.erg + '. Also ist ' + c + ' ' + o.art + ' ' + o.erg + '.');
+  }
+  if (f === 4) {
+    z = F.zb.opZahlen(o.op, 'leicht'); a = z[0]; b = z[1];
+    var frage = { '+': 'Berechne die Summe von ' + a + ' und ' + b, '−': 'Berechne die Differenz von ' + a + ' und ' + b, '·': 'Berechne das Produkt von ' + a + ' und ' + b, ':': 'Berechne den Quotienten von ' + a + ' und ' + b }[o.op];
+    return base('Welche Rechnung passt zu: „' + frage + '“?', F.zb.OPS.map(function (x) { return a + ' ' + x.op + ' ' + b; }), a + ' ' + o.op + ' ' + b,
+      o.erg + ' – zu welchem Rechenzeichen gehört das?', o.art.charAt(0).toUpperCase() + o.art.slice(1) + ' ' + o.erg + ' gehört zum ' + o.verb.charAt(0).toUpperCase() + o.verb.slice(1) + ' (' + o.op + '): ' + a + ' ' + o.op + ' ' + b + ' = ' + F.zb.opRechne(o, a, b) + '.');
+  }
+  // f === 5: welche Rechnung passt zum Satz?
+  z = F.zb.opZahlen(o.op, s === 'leicht' ? 'leicht' : 'mittel'); a = z[0]; b = z[1];
+  var satz = { '+': 'Addiere ' + b + ' zu ' + a, '−': 'Subtrahiere ' + b + ' von ' + a, '·': 'Multipliziere ' + a + ' mit ' + b, ':': 'Dividiere ' + a + ' durch ' + b }[o.op];
+  var opts = o.op === '−' ? [a + ' − ' + b, b + ' − ' + a, a + ' + ' + b, a + ' · ' + b] : o.op === ':' ? [a + ' : ' + b, b + ' : ' + a, a + ' − ' + b, a + ' · ' + b] :
+    F.zb.OPS.map(function (x) { return a + ' ' + x.op + ' ' + b; });
+  return base('Welche Rechnung passt zu: „' + satz + '“?', opts, a + ' ' + o.op + ' ' + b,
+    o.verb + ' heißt ' + o.wie + '.' + (o.op === '−' ? ' Die Zahl hinter „von“ steht vorne.' : o.op === ':' ? ' Die Zahl vor „durch“ steht vorne.' : ''),
+    satz + ' heißt: ' + a + ' ' + o.op + ' ' + b + ' = ' + F.zb.opRechne(o, a, b) + '.');
+};
+
+F.zb.GEN_FN.begriffe = function (s) {
+  var o = F.rand(F.zb.OPS);
+  return R(0, 2) === 0 ? F.zb.begriffFrage(o, s) : F.zb.wortAufgabe(o, s);
+};
+
 /* eine fertige Aufgabe zu einem Thema */
 F.zb.make = function (topic, stufe) {
   var raw = F.zb.GEN_FN[topic.id](stufe);
-  var a = raw.typ === 'vergleich' || raw.typ === 'zahl' ? raw : F.mtask.normalize(raw);
+  var a = ['vergleich', 'zahl', 'auswahl', 'sachaufgabe'].indexOf(raw.typ) >= 0 ? raw : F.mtask.normalize(raw);
   if (!a) return null;
   if (raw.typ === 'paeckchen' || raw.typ === 'rechnung') { a.hilfe = raw.hilfe; a.loesungsweg = raw.loesungsweg; if (raw.frage) a.frage = raw.frage; }
   a.id = F.uid();
@@ -459,6 +570,11 @@ F.zb.THEMEN = [
   { titel: 'Minus über den Zehner', text: 'Wenn du mehr Einer wegnehmen musst, als da sind, rechnest du in zwei Schritten: erst zurück bis zum Zehner, dann den Rest.',
     schritte: ['Ist die zweite Zahl größer als 10? Dann erst die Zehner weg.', 'Wie weit ist es zurück bis zum Zehner?', 'Zerlege die Einer: so viel bis zum Zehner – und den Rest.', 'Rechne zurück bis zum Zehner, dann den Rest weg.'],
     beispiel: '352 − 7', beispielSchritte: ['Zurück bis zum Zehner (350) sind es 2.', 'Zerlege 7 in 2 und 5.', '352 − 2 = 350', '350 − 5 = 345'] },
+  { titel: 'Rechenbegriffe: plus, minus, mal, geteilt', text: 'In Mathe-Aufgaben stehen oft Fachwörter statt Rechenzeichen. Wenn du die Wörter kennst, weißt du sofort, was du rechnen musst.',
+    schritte: ['addieren = plus (+) = zusammenzählen → das Ergebnis heißt Summe', 'subtrahieren = minus (−) = abziehen → das Ergebnis heißt Differenz', 'multiplizieren = mal (·) = malnehmen → das Ergebnis heißt Produkt',
+      'dividieren = geteilt (:) = teilen → das Ergebnis heißt Quotient', 'verdoppeln = mal 2 · halbieren = geteilt durch 2',
+      'Achtung: „Subtrahiere 8 von 35“ heißt 35 − 8. Die Zahl hinter „von“ kommt nach vorne!'],
+    beispiel: 'Addiere 12 zu 19.', beispielSchritte: ['„addieren“ heißt plus rechnen.', 'Rechnung: 19 + 12', '19 + 1 = 20, 20 + 11 = 31', 'Die Summe ist 31.'] },
   { titel: 'Zahlenrätsel', text: 'Lies das Rätsel Satz für Satz. Schreib dir auf, was du über Hunderter, Zehner und Einer weißt.',
     schritte: ['Ordne: erst Hunderter, dann Zehner, dann Einer.', '„addierst“ heißt plus, „subtrahierst“ heißt minus.', 'Kennst du das Ergebnis? Rechne rückwärts mit der Umkehraufgabe.', 'Prüfe am Ende: Passt deine Zahl zu allen Sätzen?'],
     beispiel: 'Wenn du zu meiner Zahl 9 addierst, erhältst du 404.', beispielSchritte: ['Rückwärts: 404 − 9', '404 − 4 = 400', '400 − 5 = 395'] }
@@ -505,9 +621,16 @@ F.zb.ensurePack = function () {
   F.zb.autoLink(pack);
   return { pack: pack, neu: false, repariert: rep };
 };
+F.zb.ALT = ['Hundertertafel', 'Geheimschrift', 'Zahlenstrahl', 'Nachbarzahlen', 'Größer, kleiner, gleich', 'Plus über den Zehner', 'Minus über den Zehner', 'Zahlenrätsel'];
 F.zb.repair = function (pack) {
   var fehlte = [];
-  var merk = function (n) { if (fehlte.indexOf(n) < 0) fehlte.push(n); };
+  pack.bekannt = pack.bekannt || F.zb.ALT.slice();
+  var neuNamen = F.zb.TOPICS.map(function (t) { return t.name; }).filter(function (n) { return pack.bekannt.indexOf(n) < 0; });
+  pack.neuDazu = [];
+  var merk = function (n) {
+    if (neuNamen.indexOf(n) >= 0) { if (pack.neuDazu.indexOf(n) < 0) pack.neuDazu.push(n); return; }
+    if (fehlte.indexOf(n) < 0) fehlte.push(n);
+  };
   pack.checkliste = pack.checkliste || [];
   pack.plan = pack.plan || [];
   pack.themen = pack.themen || [];
@@ -535,12 +658,13 @@ F.zb.repair = function (pack) {
       if (!e.themen.some(function (x) { return F.sameThema(x, t.name); })) { e.themen.splice(Math.min(i, e.themen.length), 0, t.name); merk(t.name); }
     });
   }
-  if (fehlte.length) F.save();
+  pack.bekannt = F.zb.TOPICS.map(function (t) { return t.name; });
+  F.save();
   return fehlte;
 };
 /* "Mehr Aufgaben": sofort, ohne KI – Schwerpunkt Plus und Minus */
 F.zb.more = function (pack, n) {
-  var w = { plus: 3, minus: 3 }, sum = 0;
+  var w = { plus: 3, minus: 3, begriffe: 2 }, sum = 0;
   F.zb.TOPICS.forEach(function (t) { sum += w[t.id] || 1; });
   var added = 0;
   F.zb.TOPICS.forEach(function (t) {
