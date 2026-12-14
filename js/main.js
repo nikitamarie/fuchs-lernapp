@@ -38,7 +38,14 @@
     if (zp && !zp.linkManual) zp.examId = ma.id;
     F.save();
   }
+  // eingebautes Deutsch-Paket „2. Deutscharbeit: Rezept“
+  var rz = F.rz ? F.rz.ensurePack() : null;
   F.home();
+  if (rz && rz.neu) {
+    setTimeout(function () {
+      F.toast('📋 Neu: „' + rz.pack.titel + '“ mit ' + rz.pack.aufgaben.length + ' Aufgaben – unter „Deine Themen“.', 7000);
+    }, 900);
+  }
   if (zb && zb.repariert && zb.repariert.length) {
     setTimeout(function () {
       F.toast('🔧 Wieder da: ' + zb.repariert.slice(0, 3).join(', ') + (zb.repariert.length > 3 ? ' …' : '') + ' 🔒 Jetzt fest eingebaut.', 7000);

@@ -5,6 +5,9 @@
    Nach jedem Schritt wird gespeichert – bricht etwas ab, kann man später weitermachen.
    Außerdem: Aufgabenauswahl ohne ständige Wiederholungen. */
 F.bp = {};
+/* eingebaute Übungspakete (Mathe, Deutsch-Rezept …), die die App selbst erzeugt */
+F.GENS = F.GENS || {};
+F.genOf = function (pack) { return pack && pack.gen && F.GENS[pack.gen] || null; };
 
 /* ---------------- eine Aufgabe aus der KI-Antwort prüfen und aufbereiten ---------------- */
 F.normAufgabe = function (a) {
@@ -42,7 +45,8 @@ F.taskShort = function (a) {
   if (a.typ === 'schriftlich') return 'schriftlich ' + a.zahlen.join(' ' + a.operator + ' ');
   if (a.typ === 'vergleich') return a.links + ' ? ' + a.rechts;
   if (a.typ === 'zahl') return String(a.frage || '') + ' ' + (a.zeile || '') + ' ' + (a.dar ? JSON.stringify(a.dar) : '') + ' = ' + a.antwort;
-  return String(a.frage || '').slice(0, 110);
+  if (a.typ === 'ordnen') return String(a.frage || '') + ' ' + (a.teile || []).join(' | ');
+  return String(a.frage || '').slice(0, 160) + (a.antwort != null ? ' = ' + a.antwort : '');
 };
 F.taskKey = function (a) { return F.taskShort(a).toLowerCase().replace(/\s+/g, ' ').trim(); };
 
@@ -283,9 +287,9 @@ F.actions.morePack = function (el) {
   var pack = F.getPack(el.getAttribute('data-id'));
   var mehr = parseInt(el.getAttribute('data-n'), 10) || 30;
   if (!pack) return;
-  if (pack.gen && F.zb) {
+  if (F.genOf(pack)) {
     // eingebautes Paket: die App erzeugt die Aufgaben selbst – sofort, ohne KI
-    var neu = F.zb.more(pack, mehr);
+    var neu = F.genOf(pack).more(pack, mehr);
     F.render();
     F.toast('➕ ' + neu + ' neue Aufgaben sind da!', 3500);
     return;

@@ -73,7 +73,7 @@ F.actions.saveExam = function () {
   var e = { id: F.uid(), fach: fach, art: art, titel: F.$('#exTitel').value.trim() || F.defaultTitel(fach, art), datum: datum,
     themen: F.splitThemen(F.$('#exThemen').value).slice(0, 20), created: Date.now() };
   F.state.exams.push(e);
-  if (F.zb && fach === 'mathe') F.zb.autoLink();
+  for (var gk in F.GENS) if (F.GENS[gk].autoLink) F.GENS[gk].autoLink();
   F.save();
   F.toast('Eingetragen! Jetzt kannst du dafür üben 💪');
   F.go('examDetail', { id: e.id }, { replace: true });
@@ -170,7 +170,7 @@ document.addEventListener('keydown', function (ev) {
 });
 /* Themen des eingebauten Mathe-Pakets bleiben fest in der Arbeit */
 F.themaFest = function (e, t) {
-  return !!F.zb && F.examPacks(e).some(function (x) { return x.gen; }) && F.zb.isFest(t);
+  return F.examPacks(e).some(function (x) { var g = F.genOf(x); return g && g.isFest && g.isFest(t); });
 };
 F.actions.delThema = function (el) {
   var e = F.getExam(F.current.params.id);

@@ -729,3 +729,6 @@ F.zb.darHtml = function (a, st, solved) {
   if (d.art === 'strahl') return F.zb.strahlHtml(d);
   return '';
 };
+
+F.GENS = F.GENS || {};
+F.GENS[F.zb.GEN] = F.zb;

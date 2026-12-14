@@ -604,3 +604,11 @@ ul.big-list li { font-size: 1.15rem; margin-bottom: 6px; }
 .tafel .mfield.t-field { min-width: 0; width: 92px; height: 58px; margin: 0; padding: 0; }
 .strahl { width: 100%; max-width: 640px; height: auto; display: block; margin: 4px auto 6px; background: #fff; border-radius: 18px; box-shadow: var(--shadow); }
 @media (max-width: 520px) { .tafel td { width: 84px; height: 62px; font-size: 1.5rem; } .tafel .mfield.t-field { width: 76px; } .g-h { width: 26px; height: 26px; } .g-z { height: 32px; } }
+
+/* ---------- Reihenfolge-Aufgaben (antippen) ---------- */
+.ord-box { background: #fff; border-radius: 20px; box-shadow: var(--shadow); padding: 14px 16px; margin: 4px 0 8px; min-height: 64px; text-align: left; }
+.ord-satz { display: flex; flex-wrap: wrap; align-items: center; font-size: 1.5rem; font-weight: 800; color: var(--lila-900); }
+.ord-satz .ord-start, .ord-satz .ord-chip, .ord-satz .ord-gap { margin: 4px 8px 4px 0; }
+.ord-satz .ord-chip { background: var(--lila-100); border-radius: 12px; padding: 4px 10px; }
+.ord-liste .ord-chip, .ord-liste .ord-gap { display: block; font-size: 1.15rem; padding: 8px 10px; margin: 4px 0; border-radius: 12px; background: var(--lila-100); color: var(--lila-900); }
+.ord-gap { color: var(--muted); background: transparent !important; border: 2px dashed var(--lila-300); border-radius: 12px; padding: 4px 12px; }

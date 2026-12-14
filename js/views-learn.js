@@ -24,8 +24,23 @@ F.actions.filterSubject = function (el) {
 
 /* ---------------- Nachlesen ---------------- */
 F.allNotes = function () {
-  var own = F.state.notes.map(function (n) { return { id: n.id, fach: n.fach, titel: n.titel, text: n.text, beispiel: n.beispiel, schritte: n.schritte, beispielSchritte: n.beispielSchritte, emoji: n.schritte ? '📘' : '⭐', own: true, quelle: n.quelle, fest: !!F.zb && n.quelle === F.zb.TITEL }; });
+  var own = F.state.notes.map(function (n) { return { id: n.id, fach: n.fach, titel: n.titel, text: n.text, beispiel: n.beispiel, schritte: n.schritte, beispielSchritte: n.beispielSchritte, emoji: n.schritte ? '📘' : '⭐', own: true, quelle: n.quelle, fest: F.isFestQuelle(n.quelle) }; });
   return own.reverse().concat(F.BUILTIN_NOTES);
+};
+/* Merkkarten der eingebauten Pakete kann man nicht löschen */
+F.isFestQuelle = function (q) {
+  if (!q || !F.GENS) return false;
+  for (var k in F.GENS) if (F.GENS[k].TITEL === q) return true;
+  return false;
+};
+F.optsFor = function (a) {
+  if (a.typ === 'auswahl') return F.shuffle(a.optionen);
+  if (a.typ === 'ordnen') {
+    var o = a.teile.slice(), t = 0;
+    while (t++ < 20 && o.join('|') === a.teile.join('|')) o = F.shuffle(a.teile);
+    return o;
+  }
+  return null;
 };
 F.getNote = function (id) {
   var all = F.allNotes();
@@ -321,7 +336,7 @@ F.actions.startPack = function (el) {
     mode = 'runde';
   } else if (mode === 'probe') list = F.pickTasks(pool, Math.min(20, pool.length), { spread: true, byStufe: true });
   else list = F.pickTasks(pool, 5, { spread: !thema });
-  F.lp = { packId: x.id, mode: mode, list: list.map(function (a) { return { a: a, opts: a.typ === 'auswahl' ? F.shuffle(a.optionen) : null }; }),
+  F.lp = { packId: x.id, mode: mode, list: list.map(function (a) { return { a: a, opts: F.optsFor(a) }; }),
     idx: 0, richtig: 0, state: 'frage', hintShown: false, tries: 0, results: [], f: {}, af: null, marks: {}, satz: '' };
   F.go('packPlay', {});
 };
@@ -362,7 +377,18 @@ F.views.packPlay = function () {
     return html + '</div>';
   }
   html += '<p class="prompt">' + F.esc(a.frage) + '</p>';
-  if (a.typ === 'auswahl') {
+  if (a.typ === 'ordnen') {
+    var ord = lp.ord || (lp.ord = []), n = item.opts.length, liste = a.sep !== ' ';
+    html += '<div class="ord-box ' + (liste ? 'ord-liste' : 'ord-satz') + '">' + (a.start ? '<span class="ord-start">' + F.esc(a.start) + '</span>' : '') +
+      ord.map(function (i, k) { return '<span class="ord-chip">' + (liste ? '<b>' + (k + 1) + '.</b> ' : '') + F.esc(item.opts[i]) + '</span>'; }).join('') +
+      (ord.length < n ? '<span class="ord-gap">' + (liste ? (ord.length + 1) + '. …' : '…') + '</span>' : '') + '</div>' +
+      '<p class="small muted">' + (ord.length < n ? 'Tippe ' + (liste ? 'die Teile' : 'die Wörter') + ' der Reihe nach an.' : 'Fertig? Dann tippe auf „Fertig“.') + '</p>' +
+      '<div class="options">' + item.opts.map(function (o, i) {
+        return ord.indexOf(i) >= 0 ? '' : '<button class="option ' + (o.length > 18 ? 'text-left' : '') + '" data-action="ordPick" data-i="' + i + '">' + F.esc(o) + '</button>';
+      }).join('') + '</div><div class="btn-row" style="justify-content:center">' +
+      (ord.length ? '<button class="btn light" data-action="ordUndo">↩️ Zurück</button>' : '') +
+      (ord.length === n ? '<button class="btn big gut" data-action="ordDone">Fertig ✓</button>' : '') + '</div>';
+  } else if (a.typ === 'auswahl') {
     html += '<div class="options">' + item.opts.map(function (o) {
       return '<button class="option ' + (o.length > 18 ? 'text-left' : '') + '" data-action="lpPick" data-val="' + F.esc(o) + '">' + F.esc(o) + '</button>';
     }).join('') + '</div>';
@@ -373,7 +399,7 @@ F.views.packPlay = function () {
   if (lp.hintShown && a.hilfe) html += '<div class="feedback fast"><span class="fb-title">💡 Tipp</span>' + F.esc(a.hilfe) + '</div>';
   else if (a.hilfe && lp.mode !== 'probe') html += '<button class="btn light small" data-action="lpHint">💡 Ich brauche einen Tipp</button>';
   html += '</div>';
-  if (a.typ !== 'auswahl') setTimeout(function () { var i = F.$('#lpInput'); if (i) i.focus(); }, 300);
+  if (a.typ === 'eingabe') setTimeout(function () { var i = F.$('#lpInput'); if (i) i.focus(); }, 300);
   return html;
 };
 F.actions.lpHint = function () { F.lp.hintShown = true; F.render(); };
@@ -447,10 +473,11 @@ F.lpAnswer = function (given) {
       '<div class="feedback gut"><span class="fb-title">' + F.rand(F.LOB) + '</span>' + F.esc(a.antwort) +
       (a.erklaerung ? '<div class="small mt">' + F.esc(a.erklaerung) + '</div>' : '') + '</div>';
     lp.state = 'feedback';
-  } else if (lp.tries === 0 && a.typ === 'eingabe') {
+  } else if (lp.tries === 0 && (a.typ === 'eingabe' || a.typ === 'ordnen')) {
     // erster Fehlversuch: Tipp zeigen und nochmal probieren lassen
     lp.tries = 1;
     lp.hintShown = true;
+    lp.ord = [];
     F.toast(res === 'case' ? 'Fast! Achte auf groß und klein.' : 'Fast! Schau dir den Tipp an und probier es nochmal 🦊', 3500);
     F.render();
     return;
@@ -464,6 +491,13 @@ F.lpAnswer = function (given) {
   F.render();
 };
 F.actions.lpPick = function (el) { F.lpAnswer(el.getAttribute('data-val')); };
+/* Reihenfolge-Aufgaben */
+F.actions.ordPick = function (el) { var lp = F.lp; (lp.ord = lp.ord || []).push(+el.getAttribute('data-i')); F.render(); };
+F.actions.ordUndo = function () { var lp = F.lp; if (lp.ord && lp.ord.length) lp.ord.pop(); F.render(); };
+F.actions.ordDone = function () {
+  var lp = F.lp, item = lp.list[lp.idx], a = item.a;
+  F.lpAnswer((lp.ord || []).map(function (i) { return item.opts[i]; }).join(a.sep));
+};
 F.actions.lpType = function () {
   var v = F.$('#lpInput') ? F.$('#lpInput').value : '';
   if (!F.spell.norm(v)) { F.toast('Schreib deine Antwort ins Feld 🙂'); return; }
@@ -474,7 +508,7 @@ F.actions.lpNext = function () {
   F.hideToast();
   lp.idx++;
   lp.state = 'frage'; lp.hintShown = false; lp.tries = 0;
-  lp.f = {}; lp.af = null; lp.marks = {}; lp.satz = ''; lp.counted = false;
+  lp.f = {}; lp.af = null; lp.marks = {}; lp.satz = ''; lp.counted = false; lp.ord = null;
   if (lp.idx >= lp.list.length) {
     var x = F.getPack(lp.packId);
     var pct = Math.round(lp.richtig / lp.list.length * 100);
