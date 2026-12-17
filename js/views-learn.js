@@ -263,6 +263,7 @@ F.views.packDetail = function (p) {
     '<p><b>' + F.nAufgaben(c.gesamt) + '</b> · ' + c.neu + ' noch nie geübt' + (c.fehler ? ' · ' + c.fehler + ' zum Wiederholen' : '') + '</p>' +
     (x.best != null ? '<p class="muted">Dein bestes Ergebnis: ' + x.best + '%</p>' : '') +
     (x.fuer ? '<p class="small muted">Aufgaben passend für: ' + F.esc(x.fuer) + '</p>' : '') + '</div>' +
+    (x.gen === 'rezept' && F.az ? F.az.bigBtn() : '') +
     F.checklistHtml(x) +
     ((x.themen && x.themen.length) ? F.goBtn('packThemes', { id: x.id }, '📚 Lernen & Nachlesen: So geht’s', 'btn big block light') : '') +
     (x.aufgaben.length ? '<button class="btn big block fuchs" data-action="startPack" data-id="' + x.id + '" data-mode="runde">⚡ Kurztest (5 Aufgaben)</button>' +

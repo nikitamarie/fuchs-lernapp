@@ -85,6 +85,7 @@ F.views.home = function () {
       '<b>' + F.subject(e.fach).emoji + ' ' + (d === 0 ? 'Heute' : d === 1 ? 'Morgen' : 'In ' + d + ' Tagen') + ': ' + F.esc(e.titel) + '</b><p>' + tip + '</p></button>';
   }
 
+  if (F.az && F.az.examFor()) html += F.az.bigBtn('Für die ' + F.esc(F.az.examFor().titel) + ' (' + F.whenText(F.az.examFor().datum) + '): Rezept schreiben, fotografieren, Tipps bekommen');
   html += '<div class="g2">' +
     F.goBtn('packNew', { mode: 'fotos' }, '📸 Neues Thema fotografieren', 'btn big fuchs') +
     F.goBtn('diktatHome', {}, '📝 Diktat üben' + (s.trainWords.length ? ' (' + s.trainWords.length + ' Übungswörter)' : ''), 'btn big') + '</div>';

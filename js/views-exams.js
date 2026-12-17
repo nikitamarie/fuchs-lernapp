@@ -134,6 +134,7 @@ F.views.examDetail = function (p) {
     '<button class="btn big fuchs" data-action="examPractice" data-id="' + e.id + '" data-mode="probe">📋 Probearbeit (' + Math.min(20, nAuf) + ' Aufgaben)</button>' +
     '<button class="btn big" data-action="examPractice" data-id="' + e.id + '" data-mode="runde">⚡ Kurztest (5 Aufgaben)</button></div>' +
     '<p class="small muted center">Aufgaben aus allen Themen dieser Arbeit gemischt – ohne Zeitdruck.</p>';
+  if (F.az && d >= 0 && packs.some(function (x) { return x.gen === 'rezept'; })) html += '<h2 class="mt">✍️ Aufsatz schreiben üben</h2>' + F.az.bigBtn();
   html += '<h2 class="mt">📚 Themen & Übungen</h2>' +
     (e.themen.length ? '<button class="btn big block fuchs" data-action="examMakePack">' +
       (packs.length ? (newer ? '🦊 Neue Übung (mit den neuen Themen)' : '🦊 Noch eine Übung zu meinen Themen') : '🦊 Übungen zu meinen Themen erstellen') + '</button>' : '') +

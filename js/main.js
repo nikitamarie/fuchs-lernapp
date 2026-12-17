@@ -40,27 +40,30 @@
   }
   // eingebautes Deutsch-Paket „2. Deutscharbeit: Rezept“
   var rz = F.rz ? F.rz.ensurePack() : null;
-  // 2. Deutscharbeit ist am Donnerstag, 17.12.2026 (einmalig eintragen bzw. Datum korrigieren)
+  // 2. Deutscharbeit: auf Montag, 21.12.2026 verschoben (einmalig eintragen bzw. Datum korrigieren)
   var dtMsg = '';
-  if (rz && !F.state.seededDeutsch1712 && F.daysUntil('2026-12-17') >= 0) {
+  if (rz && !F.state.seededDeutsch1221 && F.daysUntil('2026-12-21') >= 0) {
+    F.state.seededDeutsch1221 = true;
     F.state.seededDeutsch1712 = true;
     var istDA = function (e) { return e && e.fach === 'deutsch' && F.artOf(e) !== 'diktat'; };
-    var da = F.state.exams.filter(function (e) { return istDA(e) && e.datum === '2026-12-17'; })[0];
+    var da = F.state.exams.filter(function (e) { return istDA(e) && e.datum === '2026-12-21'; })[0];
     var le = rz.pack.examId ? F.getExam(rz.pack.examId) : null;
-    if (!da && istDA(le) && /^2026-12-1\d$/.test(le.datum)) { le.datum = '2026-12-17'; da = le; dtMsg = '📅 Datum der Deutscharbeit auf Donnerstag, 17.12. gesetzt.'; }
+    if (!da && istDA(le) && /^2026-12-(1\d|20)$/.test(le.datum)) { le.datum = '2026-12-21'; da = le; dtMsg = '📅 Die Deutscharbeit ist jetzt am Montag, 21.12.'; }
     if (!da) {
-      da = { id: F.uid(), fach: 'deutsch', art: 'arbeit', titel: '2. Deutscharbeit', datum: '2026-12-17', created: Date.now(),
+      da = { id: F.uid(), fach: 'deutsch', art: 'arbeit', titel: '2. Deutscharbeit', datum: '2026-12-21', created: Date.now(),
         themen: F.rz.TOPICS.map(function (t) { return t.name; }) };
       F.state.exams.push(da);
-      dtMsg = '📅 „2. Deutscharbeit“ am Donnerstag, 17.12. ist eingetragen.';
+      dtMsg = '📅 „2. Deutscharbeit“ am Montag, 21.12. ist eingetragen.';
     }
-    if (!rz.pack.linkManual) { rz.pack.examId = da.id; F.rz.repair(rz.pack); }
+    if (!rz.pack.linkManual || !le) { rz.pack.examId = da.id; F.rz.repair(rz.pack); }
     F.save();
   }
+  var azNeu = rz && !rz.neu && F.az && (rz.repariert || []).indexOf(F.az.TOPIC.name) >= 0;
   F.home();
-  if ((rz && rz.neu) || dtMsg) {
+  if ((rz && rz.neu) || dtMsg || azNeu) {
     setTimeout(function () {
-      F.toast(((rz && rz.neu) ? '📋 Neu: „' + rz.pack.titel + '“ mit ' + rz.pack.aufgaben.length + ' Aufgaben – unter „Deine Themen“. ' : '') + dtMsg, 7000);
+      F.toast(((rz && rz.neu) ? '📋 Neu: „' + rz.pack.titel + '“ mit ' + rz.pack.aufgaben.length + ' Aufgaben – unter „Deine Themen“. ' : '') +
+        (azNeu ? '✍️ Neu: Schreibwerkstatt „Rezept-Aufsatz“ – schreiben, fotografieren, Tipps vom Fuchs. ' : '') + dtMsg, 8000);
     }, 900);
   }
   if (zb && zb.repariert && zb.repariert.length) {

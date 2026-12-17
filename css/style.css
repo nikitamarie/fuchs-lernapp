@@ -612,3 +612,34 @@ ul.big-list li { font-size: 1.15rem; margin-bottom: 6px; }
 .ord-satz .ord-chip { background: var(--lila-100); border-radius: 12px; padding: 4px 10px; }
 .ord-liste .ord-chip, .ord-liste .ord-gap { display: block; font-size: 1.15rem; padding: 8px 10px; margin: 4px 0; border-radius: 12px; background: var(--lila-100); color: var(--lila-900); }
 .ord-gap { color: var(--muted); background: transparent !important; border: 2px dashed var(--lila-300); border-radius: 12px; padding: 4px 12px; }
+
+/* Schreibwerkstatt Rezept-Aufsatz */
+.az-sa { color: var(--lila-700); font-weight: 800; background: var(--lila-100); border-radius: 6px; padding: 0 4px; }
+.az-v { color: #b4540a; font-weight: 800; text-decoration: underline; }
+.az-du { color: var(--gut); font-weight: 800; }
+.az-menge { color: #b4540a; font-weight: 800; background: var(--fuchs-hell); border-radius: 6px; padding: 0 3px; }
+.az-tag { display: inline-block; font-size: 0.7rem; font-weight: 700; color: var(--muted); background: var(--lila-100); border-radius: 10px; padding: 1px 8px; vertical-align: middle; }
+.az-muster { line-height: 1.8; }
+.az-m-t { margin-bottom: 8px; }
+.az-m-z { font-size: 1.1rem; }
+.az-zm { display: flex; flex-wrap: wrap; margin-top: 10px; }
+.az-zm > div { flex: 1 1 200px; background: var(--lila-100); border-radius: 16px; padding: 10px 14px; margin: 0 10px 10px 0; }
+.az-auftrag { font-size: 1.15rem; font-weight: 600; }
+.az-bilder { list-style: none; padding: 0; margin: 12px 0 0; counter-reset: azb; }
+.az-bilder li { counter-increment: azb; display: flex; align-items: center; background: #fff; border: 2px solid var(--lila-200); border-radius: 16px; padding: 8px 12px; margin-bottom: 8px; }
+.az-bilder li:before { content: counter(azb); font-weight: 800; color: var(--lila-700); min-width: 28px; }
+.az-b-e { font-size: 2rem; margin-right: 12px; }
+.az-pirsch { margin: 6px 0; }
+.az-p-row { display: flex; align-items: flex-start; margin-bottom: 8px; }
+.az-p-b { flex: 0 0 auto; min-width: 52px; text-align: center; font-weight: 900; color: #fff; background: var(--lila-700); border-radius: 12px; padding: 4px 8px; margin-right: 12px; }
+.az-grid { display: flex; flex-wrap: wrap; }
+.az-rez { flex: 1 1 140px; margin: 0 10px 10px 0; min-height: 96px; background: var(--card); border: 2px solid var(--lila-200); border-radius: 18px; font: inherit; font-weight: 700; color: var(--lila-800); cursor: pointer; padding: 10px; position: relative; }
+.az-rez-e { display: block; font-size: 2.2rem; }
+.az-rez-n { position: absolute; top: 6px; right: 10px; font-size: 0.75rem; color: var(--gut); }
+.list-item.az-on { border: 3px solid var(--lila-600); background: var(--lila-100); }
+.list-item.az-ck { margin-bottom: 6px; }
+.list-item.az-ck-on { background: var(--gut-hell); }
+.az-k { padding-top: 12px; padding-bottom: 12px; }
+.az-k-s { display: inline-block; min-width: 54px; }
+.az-vn { background: var(--hinweis-hell); border-radius: 12px; padding: 8px 12px; }
+.az-erk { white-space: normal; font-family: Georgia, serif; }
